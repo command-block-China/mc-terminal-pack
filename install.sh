@@ -70,7 +70,8 @@ fetch() {
 
 mkdir -p "$INSTALL_DIR" "$BIN_DIR"
 
-if [ -f "$SOURCE_DIR/mcapp.py" ]; then
+# curl|sh 时 $0 不是真实文件，必须走在线下载，否则会误用当前目录里的同名文件
+if [ -f "$0" ] && [ -f "$SOURCE_DIR/mcapp.py" ]; then
     echo "本地安装：$SOURCE_DIR"
     cp "$SOURCE_DIR/mcapp.py" "$INSTALL_DIR/mcapp.py"
     cp "$SOURCE_DIR/mc" "$BIN_DIR/mc"
