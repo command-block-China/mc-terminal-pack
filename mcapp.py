@@ -1,8 +1,5 @@
 #!/usr/bin/env python3
-"""MC Terminal Pack: Minecraft 主题终端扩展（中文版）。
-
-保留英文的只有：Bug 编号（MC-xxxxxx）、版本号、方块/群系 ID、堆栈与类名、官方链接。
-"""
+"""MC Terminal Pack: Minecraft-themed terminal extras and safe bug-report simulations."""
 from __future__ import annotations
 import argparse
 import os
@@ -10,8 +7,9 @@ import shutil
 import sys
 import time
 from datetime import datetime
+from pathlib import Path
 
-VERSION = "1.2.0"
+VERSION = "1.1.0"
 RESET = "\033[0m"
 RED = "\033[91m"
 DARK_RED = "\033[31m"
@@ -23,112 +21,108 @@ GRAY = "\033[90m"
 
 BUGS = {
     "309686": {
-        "title": "抛射物越过世界高度上限导致崩溃",
+        "title": "Projectile outside world height limits",
         "version": "26.3 Snapshot 2–3",
-        "severity": "游戏崩溃",
-        "description": "被抛出的抛射物如果位于世界高度上限之外，可能让游戏直接崩溃。",
-        "context": "抛射物实体更新 / 高度校验",
+        "severity": "Game crash",
+        "description": "A thrown projectile outside the world height limits could crash the game.",
+        "context": "Projectile entity tick / height validation",
         "source": "https://bugs.mojang.com/browse/MC-309686",
     },
     "309394": {
-        "title": "地图物品实体渲染崩溃",
+        "title": "Map item entity rendering crash",
         "version": "26.3 Snapshot 2–3",
-        "severity": "游戏崩溃",
-        "description": "开启「改进透明度」后渲染地图物品实体，可能让游戏崩溃。",
-        "context": "地图物品实体渲染 / 透明管线",
+        "severity": "Game crash",
+        "description": "Rendering a map item entity with Improved Transparency enabled could crash the game.",
+        "context": "Map item entity rendering / transparency pipeline",
         "source": "https://bugs.mojang.com/browse/MC-309394",
     },
     "310382": {
-        "title": "资源包着色器 include 路径崩溃",
+        "title": "Resource pack shader include path crash",
         "version": "26.3 Snapshot 5–6",
-        "severity": "游戏崩溃",
-        "description": "资源包里着色器的 include 路径有问题时，会让游戏崩溃。",
-        "context": "资源包加载 / 着色器 include 解析",
+        "severity": "Game crash",
+        "description": "A resource-pack shader include-path issue was reported to crash the game.",
+        "context": "Resource pack application / shader include resolution",
         "source": "https://bugs.mojang.com/browse/MC-310382",
     },
     "310917": {
-        "title": "旧存档升级后区块生成错乱",
+        "title": "Chunk generation corruption on upgraded worlds",
         "version": "26.3 Snapshot 7–8",
-        "severity": "世界数据问题",
-        "description": "从旧版本升级上来的世界，可能出现区块生成异常。",
-        "context": "世界升级 / 区块生成",
+        "severity": "World data issue",
+        "description": "A chunk-generation issue was reported in worlds upgraded from previous versions.",
+        "context": "World upgrade / chunk generation",
         "source": "https://bugs.mojang.com/browse/MC-310917",
     },
     "310540": {
-        "title": "噪声定义导致世界加载崩溃",
+        "title": "World load crash from noise definition",
         "version": "26.3 Snapshot 8",
-        "severity": "世界加载崩溃",
-        "description": "噪声（noise）定义配置出错时，加载世界的过程中会让游戏崩溃。",
-        "context": "世界加载 / 噪声定义解析",
+        "severity": "World load crash",
+        "description": "A noise-definition configuration issue was reported to crash the game during world loading.",
+        "context": "World loading / noise definition parsing",
         "source": "https://bugs.mojang.com/browse/MC-310540",
     },
     "310590": {
-        "title": "实体描边后处理崩溃",
+        "title": "Entity outline post-effect crash",
         "version": "26.3 Snapshot 7",
-        "severity": "游戏崩溃",
-        "description": "重新进入世界时，实体描边后处理效果可能让游戏崩溃。",
-        "context": "重新进入世界 / 实体描边后处理",
+        "severity": "Game crash",
+        "description": "An entity-outline post-effect issue was reported to crash the game when re-entering a world.",
+        "context": "World re-entry / entity outline post effect",
         "source": "https://bugs.mojang.com/browse/MC-310590",
     },
     "310315": {
-        "title": "槽位来源自我引用崩溃",
+        "title": "Self-referencing slot source crash",
         "version": "26.3 Snapshot 6",
-        "severity": "游戏崩溃",
-        "description": "槽位来源（slot source）引用自身时，一旦触发就会让游戏崩溃。",
-        "context": "槽位来源调用 / 递归引用",
+        "severity": "Game crash",
+        "description": "A self-referencing slot-source issue was reported to crash the game when invoked.",
+        "context": "Slot source invocation / recursive reference",
         "source": "https://bugs.mojang.com/browse/MC-310315",
     },
     "310319": {
-        "title": "蜘蛛后处理效果崩溃",
+        "title": "Spider post-effect crash",
         "version": "26.3 Snapshot 6",
-        "severity": "游戏崩溃",
-        "description": "蜘蛛相关的后处理效果被报告会导致游戏崩溃。",
-        "context": "后处理效果应用",
+        "severity": "Game crash",
+        "description": "A spider post-effect issue was reported to crash the game.",
+        "context": "Post-processing effect application",
         "source": "https://bugs.mojang.com/browse/MC-310319",
     },
     "310543": {
-        "title": "特定 Boot Camp 显卡环境下 JVM 访问违例",
+        "title": "JVM access violation on a specific Boot Camp GPU setup",
         "version": "26.3 Snapshot 8",
-        "severity": "平台相关的 JVM 崩溃",
-        "description": "在 Boot Camp / AMD 显卡的特定配置下，出现过 JVM 内存访问违例。",
-        "context": "平台相关显卡驱动 / JVM",
+        "severity": "Platform-specific JVM crash",
+        "description": "A platform-specific JVM access-violation issue was reported on a Boot Camp / AMD graphics configuration.",
+        "context": "Platform-specific graphics driver / JVM",
         "source": "https://bugs.mojang.com/browse/MC-310543",
     },
     "309872": {
-        "title": "独占全屏导致系统卡死",
+        "title": "Exclusive fullscreen system freeze",
         "version": "26.3 Snapshot 3–9",
-        "severity": "平台相关的系统冻结",
-        "description": "部分 AMD 显卡配置下，Windows 独占全屏出现过系统卡死。",
-        "context": "Windows 独占全屏 / 显卡驱动",
+        "severity": "Platform-specific system freeze",
+        "description": "A Windows exclusive-fullscreen issue was reported on some AMD graphics configurations.",
+        "context": "Windows exclusive fullscreen / graphics driver",
         "source": "https://bugs.mojang.com/browse/MC-309872",
     },
 }
 
-
 def c(text, code, enabled=True):
     return f"{code}{text}{RESET}" if enabled else text
-
 
 def clear():
     sys.stdout.write("\033[2J\033[H")
     sys.stdout.flush()
 
-
 def list_bugs(no_color=False):
-    print(c("Minecraft Java Edition · 严重 Bug 陈列馆", CYAN, not no_color))
-    print(c(f"MC 终端扩展包 {VERSION}", GRAY, not no_color))
+    print(c("Minecraft Java Edition — Critical Bug Museum", CYAN, not no_color))
+    print(c(f"MC Terminal Pack {VERSION}", GRAY, not no_color))
     print()
     for bug_id, bug in BUGS.items():
         print(f"MC-{bug_id}  [{bug['severity']}]")
         print(f"  {bug['title']} — {bug['version']}")
-    print("\n所有崩溃画面都是终端里的视觉模拟，不会真的触发任何故障。")
+    print("\nAll crash effects are visual simulations; no fault is triggered.")
 
-
-def show_report(bug_id, delay=0.45, no_color=False):
+def show_report(bug_id, delay=0.45, lang="zh", no_color=False):
     bug = BUGS.get(str(bug_id))
     if not bug:
-        print(f"没有这个缺陷编号：MC-{bug_id}")
-        print("敲 mc bugs 可以看内置的条目。")
+        print(f"Unknown bug ID: MC-{bug_id}")
+        print("Run `mc bugs` to list included entries.")
         return 2
 
     delay = max(0.0, min(float(delay), 3.0))
@@ -141,29 +135,32 @@ def show_report(bug_id, delay=0.45, no_color=False):
         clear()
         width = max(44, min(shutil.get_terminal_size((80, 24)).columns, 96))
         rule = "=" * width
+        zh = lang == "zh"
         rows = [
-            ("---- Minecraft 崩溃报告 ----", WHITE),
+            ("---- Minecraft 崩溃报告 ----" if zh else "---- Minecraft Crash Report ----", WHITE),
             ("", GRAY),
-            ("时间: " + datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z"), GRAY),
-            ("问题编号: MC-" + str(bug_id), WHITE),
-            ("版本: " + bug["version"], GRAY),
-            ("严重程度: " + bug["severity"], YELLOW),
+            (("时间: " if zh else "Time: ") + datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z"), GRAY),
+            (("问题编号: " if zh else "Issue: ") + "MC-" + str(bug_id), WHITE),
+            (("版本: " if zh else "Version: ") + bug["version"], GRAY),
+            (("严重程度: " if zh else "Severity: ") + bug["severity"], YELLOW),
             ("", GRAY),
-            ("--- 问题描述 ---", WHITE),
+            ("--- 问题描述 ---" if zh else "--- Description ---", WHITE),
             (bug["description"], GRAY),
             ("", GRAY),
-            ("--- 模拟故障位置 ---", WHITE),
+            ("--- 模拟故障上下文 ---" if zh else "--- Simulated failure context ---", WHITE),
             (bug["context"], GRAY),
             ("", GRAY),
-            ("--- 堆栈信息（演示用，非游戏原始日志）---", WHITE),
+            ("--- Stack trace (illustrative, not original game output) ---", WHITE),
             ("java.lang.IllegalStateException: simulated failure", RED),
-            ("    at net.minecraft.client.Minecraft.runTick(Minecraft.java: [演示行号])", GRAY),
-            ("    at net.minecraft.client.main.Main.main(Main.java: [演示行号])", GRAY),
+            ("    at net.minecraft.client.Minecraft.runTick(Minecraft.java: [illustrative])", GRAY),
+            ("    at net.minecraft.client.main.Main.main(Main.java: [illustrative])", GRAY),
             ("", GRAY),
-            ("官方问题页面: " + bug["source"], CYAN),
+            (("官方问题页面: " if zh else "Issue reference: ") + bug["source"], CYAN),
             ("", GRAY),
-            ("安全提示：这是终端里的视觉模拟，没有启动或崩溃任何 Minecraft 进程。", GREEN),
-            ("部分堆栈文字为演示内容，并非 Mojang 原始日志。", GRAY),
+            ("这是安全的终端视觉模拟；没有启动或崩溃任何 Minecraft 进程。" if zh
+             else "SAFE SIMULATION: no Minecraft process, terminal app, or operating system was crashed.", GREEN),
+            ("部分堆栈文字为演示内容，并非 Mojang 原始日志。" if zh
+             else "Some stack-trace text is illustrative, not Mojang's original log.", GRAY),
         ]
         print(c(rule, DARK_RED, use_color))
         for text, shade in rows:
@@ -174,19 +171,15 @@ def show_report(bug_id, delay=0.45, no_color=False):
         sys.stdout.flush()
     return 0
 
-
 def info(bug_id):
     bug = BUGS.get(str(bug_id))
     if not bug:
-        print(f"没有这个缺陷编号：MC-{bug_id}")
+        print(f"Unknown bug ID: MC-{bug_id}")
         return 2
-    print(f"MC-{bug_id}：{bug['title']}")
-    for label, key in (("版本", "version"), ("严重程度", "severity"),
-                       ("问题描述", "description"), ("故障位置", "context"),
-                       ("官方页面", "source")):
-        print(f"{label}: {bug[key]}")
+    print(f"MC-{bug_id}: {bug['title']}")
+    for key in ("version", "severity", "description", "context", "source"):
+        print(f"{key}: {bug[key]}")
     return 0
-
 
 def pause_screen(title, lines):
     clear()
@@ -194,167 +187,87 @@ def pause_screen(title, lines):
     print("-" * min(72, shutil.get_terminal_size((80, 24)).columns))
     for line in lines:
         print(line)
-    print("\n[仅为模拟 · 按回车返回]")
+    print("\n[Simulation only — press Enter to return]")
     try:
         input()
     except (KeyboardInterrupt, EOFError):
         pass
     return 0
 
-
-HELP_TEXT = f"""mc — MC 终端扩展包 {VERSION}（Minecraft 主题）
-
-用法：
-  mc <命令> [参数]
-
-命令：
-  bugs                 列出内置的缺陷条目
-  crash <编号> [选项]   显示一份模拟的崩溃报告
-  info <编号>           查看某个缺陷的详情与官方链接
-  debug                 F3 风格调试屏
-  achievement           进度达成提示条
-  profiler              性能分析摘要
-  debugworld            方块状态测试网格
-  loading               世界加载过程
-  death                 死亡画面
-
-crash 的选项：
-  --delay <秒>    出画面前的等待时间，0 到 3，默认 0.45
-  --no-color      关闭彩色
-  --lang zh|en    已废弃，现在统一输出中文（仅为兼容旧命令保留）
-
-其它：
-  -h, --help      显示这条帮助
-  --version       显示版本号
-
-例子：
-  mc bugs
-  mc crash 309686
-  mc crash 309872 --delay 2 --no-color
-"""
-
-HELP_BY_CMD = {
-    "bugs": "用法：mc bugs\n\n列出 10 条内置的 Minecraft 缺陷模拟，显示编号、类型和影响版本。\n",
-    "crash": """用法：mc crash <编号> [选项]
-
-显示一份模拟的 Minecraft 崩溃报告。
-
-参数：
-  <编号>          缺陷编号，去掉 MC- 前缀，如 309686
-
-选项：
-  --delay <秒>    出画面前的等待时间，0 到 3，默认 0.45
-  --no-color      关闭彩色
-  --lang zh|en    已废弃，现在统一输出中文
-
-例子：
-  mc crash 309686
-  mc crash 309872 --delay 2
-""",
-    "info": "用法：mc info <编号>\n\n查看某条缺陷的标题、版本、严重程度、描述和官方链接。\n",
-    "debug": "用法：mc debug\n\n显示 F3 风格调试屏（坐标、区块、朝向、群系、帧率）。按回车返回。\n",
-    "achievement": "用法：mc achievement\n\n显示一个「达成进度」提示条。按回车返回。\n",
-    "profiler": "用法：mc profiler\n\n显示性能分析摘要（游戏刻 / 实体 / 渲染占比）。按回车返回。\n",
-    "debugworld": "用法：mc debugworld\n\n显示方块状态测试网格（方块 ID 保留英文原名）。按回车返回。\n",
-    "loading": "用法：mc loading\n\n显示世界加载过程的日志。按回车返回。\n",
-    "death": "用法：mc death\n\n显示死亡画面。按回车返回。\n",
-}
-
-
-class Parser(argparse.ArgumentParser):
-    """把参数错误提示也换成中文。"""
-
-    def error(self, message):
-        sys.stderr.write("参数有误。敲 mc --help 看用法。\n")
-        raise SystemExit(2)
-
-
 def build_parser():
-    p = Parser(prog="mc", add_help=False)
+    p = argparse.ArgumentParser(prog="mc", description="Minecraft-themed a-Shell terminal extension")
+    p.add_argument("--version", action="version", version=f"MC Terminal Pack {VERSION}")
     sub = p.add_subparsers(dest="command")
 
-    sub.add_parser("bugs", add_help=False)
+    sub.add_parser("bugs", help="list included Minecraft bug simulations")
 
-    inf = sub.add_parser("info", add_help=False)
-    inf.add_argument("bug_id")
-
-    crash = sub.add_parser("crash", add_help=False)
+    crash = sub.add_parser("crash", help="show a simulated Minecraft crash report")
     crash.add_argument("bug_id")
     crash.add_argument("--delay", type=float, default=0.45)
-    crash.add_argument("--lang", default="zh")
+    crash.add_argument("--lang", choices=("en", "zh"), default="zh", help="报告语言，默认中文（zh）")
     crash.add_argument("--no-color", action="store_true")
 
-    for name in ("debug", "achievement", "profiler", "debugworld", "loading", "death"):
-        sub.add_parser(name, add_help=False)
+    inf = sub.add_parser("info", help="show details and reference for a bug")
+    inf.add_argument("bug_id")
+
+    sub.add_parser("debug", help="show an F3-style debug screen")
+    sub.add_parser("achievement", help="show an advancement toast")
+    sub.add_parser("profiler", help="show a profiler-style summary")
+    sub.add_parser("debugworld", help="show a block-state test grid")
+    sub.add_parser("loading", help="show a world-loading simulation")
+    sub.add_parser("death", help="show a death-screen simulation")
     return p
 
-
 def main(argv=None):
-    argv = list(sys.argv[1:] if argv is None else argv)
-
-    # 帮助与版本自己处理，这样提示文字能保持全中文
-    if "-h" in argv or "--help" in argv:
-        cmd = next((a for a in argv if a in HELP_BY_CMD), None)
-        print(HELP_TEXT if cmd is None else HELP_BY_CMD[cmd])
-        return 0
-    if "--version" in argv:
-        print(f"MC 终端扩展包 {VERSION}")
-        return 0
-
     args = build_parser().parse_args(argv)
     cmd = args.command
-    if cmd is None:
-        print(HELP_TEXT)
-        return 0
     if cmd == "bugs":
         list_bugs()
         return 0
     if cmd == "crash":
-        return show_report(args.bug_id, args.delay, args.no_color)
+        return show_report(args.bug_id, args.delay, args.lang, args.no_color)
     if cmd == "info":
         return info(args.bug_id)
     if cmd == "debug":
-        return pause_screen("Minecraft F3 调试屏（模拟）", [
-            "Minecraft Java Edition 26.3（模拟）",
-            "坐标 XYZ: 128.500 / 72.000 / -43.250",
-            "所在区块: 8 4 -3（区域坐标 8 4 13）",
-            "朝向: 北（面向 Z 轴负方向）",
-            "生物群系: minecraft:plains（平原）",
-            "帧率: 120（模拟） | 内存占用: 42%（模拟）",
+        return pause_screen("Minecraft F3 Debug Screen (simulation)", [
+            "Minecraft Java Edition 26.3 (simulated)",
+            "XYZ: 128.500 / 72.000 / -43.250",
+            "Chunk: 8 4 -3 [8 4 13 in region]",
+            "Facing: north (Towards negative Z)",
+            "Biome: minecraft:plains",
+            "FPS: 120 (simulated) | Memory: 42% (simulated)",
         ])
     if cmd == "achievement":
-        return pause_screen("达成进度！", [
-            "[石器时代]", "用你的新镐子挖一块石头",
-            "", "进度提示条模拟。",
+        return pause_screen("Advancement Made!", [
+            "[Stone Age]", "Mine stone with your new pickaxe",
+            "", "Advancement toast simulation.",
         ])
     if cmd == "profiler":
-        return pause_screen("Minecraft 性能分析器（模拟）", [
-            "总计 100.00%", "  游戏刻  62.40%", "    实体  24.10%",
-            "    方块实体  8.30%", "  渲染  31.20%", "  其他  6.40%",
+        return pause_screen("Minecraft Profiler (simulation)", [
+            "root 100.00%", "  tick  62.40%", "    entities  24.10%",
+            "    blockEntities  8.30%", "  render  31.20%", "  other  6.40%",
         ])
     if cmd == "debugworld":
-        return pause_screen("调试世界 · 方块状态网格", [
+        return pause_screen("Debug World — Block State Grid", [
             "[stone] [dirt] [grass_block] [sand]",
             "[glass] [water] [oak_log] [oak_leaves]",
             "[redstone_wire] [observer] [piston] [barrier]",
-            "", "（方括号内为方块 ID，保留英文原名）",
-            "静态预览；不会修改任何世界或文件。",
+            "", "Static preview; no world or files are modified.",
         ])
     if cmd == "loading":
-        return pause_screen("正在加载世界（模拟）", [
-            "[通过] 读取 level.dat", "[通过] 检查数据包",
-            "[通过] 准备维度: minecraft:overworld（主世界）",
-            "[通过] 加载区块元数据", "[通过] 初始化渲染器",
-            "完成（100%）",
+        return pause_screen("Loading world (simulation)", [
+            "[OK] Reading level.dat", "[OK] Checking data packs",
+            "[OK] Preparing dimension: minecraft:overworld",
+            "[OK] Loading chunk metadata", "[OK] Initializing renderer",
+            "Done (100%)",
         ])
     if cmd == "death":
-        return pause_screen("你死了！（模拟）", [
-            "玩家从高处摔了下来。", "",
-            "[重生]    [标题画面]", "", "没有改变任何游戏状态。",
+        return pause_screen("You Died! (simulation)", [
+            "The player fell from a high place.", "",
+            "[Respawn]    [Title Screen]", "", "No game state is changed.",
         ])
     build_parser().print_help()
     return 0
-
 
 if __name__ == "__main__":
     try:
