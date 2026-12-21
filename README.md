@@ -13,10 +13,18 @@ This repository contains an installable command-line extension for a-Shell. It p
 不用下载 zip，直接：
 
 ```sh
+curl -L https://command-block-china.github.io/mc-terminal-pack/install.sh | sh
+```
+
+装完敲 `mc bugs` 试试。
+
+这条走不通（GitHub Pages 连不上）就换 jsDelivr：
+
+```sh
 curl -L https://cdn.jsdelivr.net/gh/command-block-China/mc-terminal-pack@main/install.sh | sh
 ```
 
-装完敲 `mc bugs` 试试。当前窗口如果提示 `mc: not found`：
+当前窗口如果提示 `mc: not found`：
 
 ```sh
 export PATH="$HOME/bin:$PATH"
@@ -124,7 +132,7 @@ mc-terminal-pack/
 ## 卸载
 
 ```sh
-curl -L https://cdn.jsdelivr.net/gh/command-block-China/mc-terminal-pack@main/uninstall.sh | sh
+curl -L https://command-block-china.github.io/mc-terminal-pack/uninstall.sh | sh
 ```
 
 只删 `~/.mc-terminal-pack`、`~/bin/mc` 和那段带标记的 PATH，别的东西不动。
